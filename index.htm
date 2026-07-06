@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Maya: Grafik Fungsi Kuadrat</title>
+    <!-- MENGGUNAKAN VANILLA CSS MURNI (TANPA FRAMEWORK TAILWIND) -->
+    <style>
+        /* ================= DEKLARASI VARIABEL WARNA ================= */
+        :root {
+            --c-blue-950: #172554;
+            --c-blue-900: #1e3a8a;
+            --c-blue-800: #1e40af;
+            --c-blue-700: #1d4ed8;
+            --c-blue-600: #2563eb;
+            --c-blue-500: #3b82f6;
+            --c-blue-400: #60a5fa;
+            --c-blue-300: #93c5fd;
+            --c-blue-200: #bfdbfe;
+            --c-blue-100: #dbeafe;
+            --c-cyan-400: #22d3ee;
+            --c-cyan-300: #67e8f9;
+            --c-emerald-600: #059669;
+            --c-emerald-500: #10b981;
+            --c-emerald-400: #34d399;
+            --c-emerald-200: #a7f3d0;
+            --c-rose-500: #f43f5e;
+            --c-rose-400: #fb7185;
+            --c-rose-300: #fda4af;
+            --c-rose-200: #fecdd3;
+            --c-amber-500: #f59e0b;
+            --c-amber-400: #fbbf24;
+            --c-slate-300: #cbd5e1;
+        }
+
+        /* ================= PENGATURAN DASAR & LATAR ================= */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: linear-gradient(rgba(10, 25, 47, 0.4), rgba(10, 25, 47, 0.45)), url('assets/gambarlatar.png');
+            background-size: cover; 
+            background-position: center; 
+            background-repeat: no-repeat; 
+            background-attachment: fixed;
+            color: var(--c-blue-100); 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh;
+            overflow: hidden; 
+            padding: 1rem;
+        }
+        input, button { font-family: inherit; }
+        ::selection { background-color: var(--c-blue-600); color: white; }
+
+        /* ================= STRUKTUR TATA LETAK UTAMA ================= */
+        .app-container {
+            width: 100%; 
+            max-width: min(1120px, calc((100vh - 2.5rem) * 16 / 9)); 
+            aspect-ratio: 16 / 9;
+            background: rgba(10, 25, 47, 0.3); 
+            backdrop-filter: blur(2px); 
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 1rem; 
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); 
+            display: flex; 
+            position: relative; 
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 25%; 
+            background: rgba(23, 37, 84, 0.65); 
+            border-right: 1px solid rgba(30, 64, 175, 0.3);
+            padding: 1rem; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: space-between; 
+            z-index: 10;
+            backdrop-filter: blur(12px);
+        }
+        .main-content {
+            width: 75%; 
+            padding: 1.5rem; 
+            position: relative; 
+            display: flex; 
+            flex-direction: column;
+            background: rgba(23, 37, 84, 0.05); 
+            transition: width 0.3s; 
+            overflow: hidden; 
+            justify-content: space-between;
+        }
+        .main-content.full-width { width: 100%; }
+        .screen-content { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+        .hidden { display: none !important; }
+
+        /* ================= UTILITAS TIPOGRAFI ================= */
+        .math-var { font-family: 'Georgia', serif; font-style: italic; }
+        .text-shadow-heavy { text-shadow: 0 2px 4px rgba(0,0,0,0.95), 0 4px 12px rgba(0,0,0,0.9); }
+        .text-shadow-medium { text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .uppercase { text-transform: uppercase; }
+        .font-bold { font-weight: bold; }
+        .font-extrabold { font-weight: 800; }
+        .text-cyan { color: var(--c-cyan-400); }
+        .text-emerald { color: var(--c-emerald-400); }
+        .text-rose { color: var(--c-rose-400); }
+
+        /* ================= KOMPONEN TOMBOL UTILITY ================= */
+        .util-buttons { position: absolute; top: 1rem; right: 1rem; z-index: 30; display: flex; gap: 0.5rem; }
+        .btn-circle { width: 2rem; height: 2rem; border-radius: 50%; background: rgba(23,37,84,0.9); display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn-circle.info { border-color: rgba(59,130,246,0.4); color: var(--c-blue-300); font-family: serif; font-weight: bold; font-size: 0.875rem; }
+        .btn-circle.info:hover { background: rgba(37,99,235,0.95); color: white; }
+        .btn-circle.dev { border-color: rgba(245,158,11,0.4); font-size: 0.75rem; }
+        .btn-circle.dev:hover { background: rgba(217,119,6,0.95); }
+
+        /* ================= SIDEBAR MENU & LOGO ================= */
+        .logo-container { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; }
+        .logo-container svg { width: 1.75rem; height: 1.75rem; color: var(--c-blue-400); filter: drop-shadow(0 0 8px rgba(59,130,246,0.8)); }
+        .logo-container span { font-weight: 800; font-size: 1rem; color: var(--c-blue-400); letter-spacing: 0.05em; }
+        
+        .nav-menu { display: flex; flex-direction: column; gap: 0.375rem; }
+        .btn-nav { width: 100%; text-align: left; padding: 0.6rem 0.75rem; border-radius: 0.5rem; background: transparent; color: var(--c-blue-200); font-weight: 600; font-size: 0.85rem; border: none; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; transition: 0.2s; }
+        .btn-nav:hover { background: rgba(255,255,255,0.1); color: white; }
+        .btn-nav.active { background: var(--c-blue-600); color: white; box-shadow: 0 4px 6px rgba(59,130,246,0.2); }
+        .btn-nav.exit { color: var(--c-rose-300); border: 1px solid rgba(225,29,72,0.3); margin-top: 0.2rem; }
+        .btn-nav.exit:hover { background: rgba(225,29,72,0.2); color: white; }
+
+        .music-control { display: flex; flex-direction: column; gap: 0.5rem; text-align: center; }
+        .btn-music { width: 100%; padding: 0.4rem 0.75rem; border-radius: 0.5rem; font-size: 0.65rem; font-weight: bold; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .btn-music.off { background: rgba(30,58,138,0.45); border: 1px solid rgba(29,78,216,0.5); color: var(--c-blue-200); }
+        .btn-music.off:hover { background: rgba(30,58,138,0.6); }
+        .btn-music.on { background: var(--c-blue-900); border: 1px solid rgba(59,130,246,0.4); color: var(--c-blue-300); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        
+        .copyright { display: flex; flex-direction: column; gap: 0.125rem; }
+        .copyright span:first-child { font-size: 0.65rem; color: var(--c-blue-300); font-weight: 600; white-space: nowrap; }
+        .copyright span:last-child { font-size: 0.55rem; color: rgba(96,165,250,0.8); font-weight: 500; }
+
+        /* ================= HALAMAN BERANDA ================= */
+        @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 15px rgba(59, 130, 246, 0.6); } 50% { box-shadow: 0 0 30px rgba(59, 130, 246, 0.9); } }
+        .hero-wrapper { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 2rem; margin-bottom: auto; }
+        .hero-card { max-width: 42rem; width: 100%; background: rgba(23,37,84,0.3); border: 1px solid rgba(59,130,246,0.2); padding: 1.5rem; border-radius: 1rem; backdrop-filter: blur(1px); box-shadow: 0 25px 50px rgba(0,0,0,0.25); display: flex; flex-direction: column; align-items: center; gap: 1.25rem; }
+        .badge { display: inline-block; background: rgba(30,58,138,0.5); border: 1px solid rgba(96,165,250,0.4); color: var(--c-cyan-300); font-size: 0.85rem; padding: 0.3rem 1rem; border-radius: 999px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; }
+        .hero-title { font-size: 3rem; font-weight: 900; color: white; line-height: 1.1; }
+        .hero-subtitle { font-size: 2.5rem; font-weight: 800; color: var(--c-cyan-400); }
+        .svg-hero { width: 6rem; height: 6rem; color: var(--c-cyan-400); filter: drop-shadow(0 0 15px rgba(34,211,238,0.8)); }
+        
+        @keyframes ping-slow { 75%, 100% { transform: scale(2); opacity: 0; } }
+        .animate-ping { animation: ping-slow 2s cubic-bezier(0, 0, 0.2, 1) infinite; transform-origin: center; }
+
+        .btn-start { padding: 0.8rem 2rem; background: linear-gradient(to right, rgba(37,99,235,0.9), rgba(79,70,229,0.9)); color: white; font-weight: 800; font-size: 1rem; border-radius: 0.75rem; text-transform: uppercase; animation: pulse-glow 2s infinite; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0 auto; box-shadow: 0 10px 15px rgba(0,0,0,0.2); transition: 0.2s; }
+        .btn-start:hover { background: linear-gradient(to right, var(--c-blue-500), #6366f1); transform: scale(1.02); }
+
+        /* ================= PANEL KACA & DESAIN TATA LETAK ================= */
+        .glass-panel { background: rgba(23,37,84,0.7); border: 1px solid rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 0.75rem; backdrop-filter: blur(4px); }
+        .glass-panel-light { background: rgba(23,37,84,0.5); border: 1px solid rgba(255,255,255,0.1); padding: 0.75rem; border-radius: 0.75rem; }
+        
+        .section-header { font-size: 1rem; font-weight: bold; color: var(--c-blue-300); display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 0.25rem; margin-bottom: 0.5rem; }
+        .welcome-text { font-size: 0.85rem; color: var(--c-blue-100); line-height: 1.5; font-weight: 500; background: rgba(23,37,84,0.7); padding: 1rem; border-radius: 0.75rem; border: 1px solid rgba(59,130,246,0.3); margin-bottom: 0.75rem; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; }
+        .item-row { display: flex; gap: 0.75rem; align-items: flex-start; }
+        .item-icon { font-size: 1.25rem; }
+        .item-title { font-weight: bold; font-size: 0.85rem; color: var(--c-blue-100); margin-bottom: 0.125rem; }
+        .item-desc { font-size: 0.75rem; color: var(--c-blue-300); line-height: 1.4; }
+
+        .formula-box { background: rgba(23,37,84,0.7); padding: 0.75rem; border-radius: 0.75rem; border: 1px solid rgba(255,255,255,0.1); text-align: center; margin-bottom: 0.75rem; }
+        .formula-title { font-size: 0.75rem; color: var(--c-blue-300); text-transform: uppercase; font-weight: bold; letter-spacing: 0.05em; display: block; margin-bottom: 0.125rem; }
+        .formula-main { font-size: 1.5rem; font-weight: 800; color: var(--c-blue-300); }
+
+        /* ================= KOMPONEN TOMBOL UMUM ================= */
+        .btn-action { padding: 0.4rem 1rem; font-size: 0.85rem; font-weight: bold; border-radius: 0.5rem; border: none; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 0.4rem; justify-content: center; }
+        .btn-primary { background: var(--c-blue-600); color: white; box-shadow: 0 4px 6px rgba(59,130,246,0.4); }
+        .btn-primary:hover { background: var(--c-blue-500); }
+        .btn-primary:disabled { background: var(--c-blue-900); color: #64748b; cursor: not-allowed; box-shadow: none; border: 1px solid rgba(255,255,255,0.1); }
+        .btn-success { background: var(--c-emerald-600); color: white; box-shadow: 0 4px 6px rgba(16,185,129,0.4); }
+        .btn-success:hover { background: var(--c-emerald-500); }
+        .btn-secondary { background: var(--c-blue-900); color: var(--c-blue-200); border: 1px solid var(--c-blue-800); }
+        .btn-secondary:hover { background: var(--c-blue-800); }
+        .btn-text { background: transparent; color: var(--c-blue-200); font-weight: 600; font-size: 0.85rem; border: none; cursor: pointer; }
+        .btn-text:hover { color: white; }
+        .bottom-nav { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.5rem; margin-top: 0.5rem; }
+        .bottom-nav-group { display: flex; gap: 0.5rem; }
+
+        /* ================= LABORATORIUM MAYA (CANVAS & KONTROL) ================= */
+        .grid-lab { display: grid; grid-template-columns: 5fr 7fr; gap: 0.75rem; flex: 1; min-height: 0; }
+        .lab-controls { display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; }
+        
+        .slider-group { margin-bottom: 0.25rem; }
+        .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; font-size: 0.8rem; font-weight: 600; color: var(--c-blue-100); }
+        .slider-val { background: rgba(30,58,138,0.6); color: var(--c-blue-300); padding: 0.1rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: bold; }
+        input[type="range"] { width: 100%; height: 6px; background: rgba(255,255,255,0.2); border-radius: 4px; outline: none; }
+        
+        .analysis-card { background: rgba(23,37,84,0.75); border: 1px solid rgba(255,255,255,0.1); padding: 0.5rem; border-radius: 0.5rem; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); margin-top: 0.5rem; position: relative; }
+        .analysis-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
+        .analysis-title { font-size: 0.65rem; font-weight: 800; color: var(--c-blue-300); text-transform: uppercase; letter-spacing: 0.05em; }
+        .btn-reset { background: rgba(30,58,138,0.8); border: 1px solid rgba(37,99,235,0.5); color: var(--c-blue-200); padding: 0.1rem 0.4rem; font-size: 0.65rem; border-radius: 0.25rem; cursor: pointer; font-weight: bold; display: flex; gap: 0.25rem; align-items: center; transition: 0.2s; }
+        .btn-reset:hover { background: var(--c-blue-800); }
+        .analysis-text { font-size: 0.75rem; color: var(--c-blue-100); font-weight: 500; margin-bottom: 0.2rem; }
+
+        .canvas-wrapper { background: rgba(23,37,84,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 0.75rem; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+        .equation-float { position: absolute; top: 0.75rem; left: 50%; transform: translateX(-50%); background: rgba(23,37,84,0.9); color: var(--c-blue-300); border: 1px solid rgba(59,130,246,0.5); padding: 0.25rem 0.75rem; border-radius: 0.5rem; font-family: monospace; font-weight: 800; font-size: 0.85rem; z-index: 20; box-shadow: 0 4px 6px rgba(0,0,0,0.3); white-space: nowrap; }
+        canvas { width: 100%; height: 100%; }
+
+        /* ================= LEMBAR KERJA (LKPD) ================= */
+        .lkpd-header { background: rgba(23,37,84,0.8); border: 1px solid rgba(59,130,246,0.3); padding: 0.5rem 1rem; border-radius: 0.75rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .lkpd-info { font-size: 0.75rem; color: var(--c-blue-300); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        .lkpd-val { color: white; font-weight: bold; margin-left: 0.4rem; }
+        
+        .lkpd-table-wrapper { flex: 1; min-height: 0; background: rgba(23,37,84,0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 0.75rem; padding: 0.5rem; overflow-y: auto; }
+        .lkpd-grid { display: grid; grid-template-columns: 3fr 4fr 5fr; gap: 0.5rem; align-items: center; }
+        .lkpd-thead { font-size: 0.65rem; font-weight: bold; color: var(--c-blue-300); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.25rem; position: sticky; top: 0; background: rgba(23,37,84,0.9); z-index: 10; }
+        .lkpd-row { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 0.25rem 0; }
+        .lkpd-row:last-child { border-bottom: none; }
+        .lkpd-col-1 { font-size: 0.75rem; font-weight: 600; color: #f1f5f9; }
+        .lkpd-col-2 { background: rgba(23,37,84,0.8); border: 1px solid rgba(30,58,138,0.4); padding: 0.4rem; border-radius: 0.25rem; font-size: 0.65rem; color: var(--c-blue-200); line-height: 1.3; }
+        .lkpd-input { width: 100%; padding: 0.3rem 0.5rem; background: var(--c-blue-950); border: 1px solid rgba(30,58,138,0.8); border-radius: 0.25rem; font-size: 0.75rem; color: white; transition: 0.2s; }
+        .lkpd-input:focus { outline: none; border-color: var(--c-blue-500); }
+
+        /* ================= KUIS EVALUASI ================= */
+        .quiz-wrapper { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: 1rem; }
+        .quiz-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.25rem; margin-bottom: 0.5rem; }
+        .quiz-title-group { display: flex; align-items: center; gap: 0.5rem; }
+        .quiz-title { font-size: 0.85rem; font-weight: bold; color: var(--c-blue-300); text-transform: uppercase; letter-spacing: 0.05em; }
+        .quiz-slash { color: var(--c-blue-400); font-size: 0.75rem; }
+        .quiz-user { font-size: 0.85rem; color: var(--c-blue-200); font-weight: bold; }
+        .quiz-counter { background: var(--c-blue-950); border: 1px solid rgba(255,255,255,0.1); padding: 0.1rem 0.5rem; border-radius: 0.25rem; font-family: monospace; font-size: 0.7rem; font-weight: bold; color: var(--c-blue-300); }
+        
+        .quiz-question { background: rgba(23,37,84,0.5); border: 1px solid rgba(255,255,255,0.1); padding: 1rem; border-radius: 0.75rem; font-size: 0.9rem; font-weight: bold; color: var(--c-blue-100); line-height: 1.5; margin-bottom: 0.75rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .quiz-options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+        
+        .quiz-opt-btn { background: rgba(23,37,84,0.5); border: 1px solid rgba(255,255,255,0.1); padding: 0.5rem 0.75rem; border-radius: 0.5rem; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; transition: 0.2s; text-align: left; width: 100%; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .quiz-opt-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); border-color: var(--c-blue-400); }
+        .quiz-opt-btn.full-width { grid-column: span 2; }
+        .opt-circle { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: rgba(30,58,138,0.6); border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.7rem; color: var(--c-blue-300); flex-shrink: 0; }
+        .opt-text { font-size: 0.75rem; font-weight: 600; color: var(--c-blue-100); line-height: 1.25; }
+
+        /* Status Hasil Kuis */
+        .quiz-opt-btn.correct { background: rgba(6,78,59,0.6); border-color: var(--c-emerald-500); cursor: default; }
+        .quiz-opt-btn.correct .opt-circle { background: rgba(6,78,59,0.8); border-color: var(--c-emerald-400); color: white; }
+        .quiz-opt-btn.correct .opt-text { color: var(--c-emerald-200); }
+        
+        .quiz-opt-btn.wrong { background: rgba(136,19,55,0.6); border-color: var(--c-rose-500); cursor: default; }
+        .quiz-opt-btn.wrong .opt-circle { background: rgba(136,19,55,0.8); border-color: var(--c-rose-400); color: white; }
+        .quiz-opt-btn.wrong .opt-text { color: var(--c-rose-200); }
+        
+        .quiz-opt-btn.highlight { background: rgba(6,78,59,0.4); border-color: rgba(16,185,129,0.8); cursor: default; }
+        .quiz-opt-btn.highlight .opt-text { color: var(--c-emerald-200); }
+        
+        .quiz-feedback { font-size: 0.75rem; font-weight: bold; letter-spacing: 0.05em; }
+        .msg-success { color: var(--c-emerald-400); display: flex; align-items: center; gap: 0.25rem; }
+        .msg-danger { color: var(--c-rose-300); display: flex; align-items: center; gap: 0.25rem; }
+
+        /* Layar Hasil Evaluasi */
+        .result-wrapper { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; margin-top: auto; margin-bottom: auto; }
+        .result-icon { font-size: 2.5rem; color: var(--c-blue-400); filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5)); }
+        .result-title { font-size: 1rem; font-weight: bold; color: var(--c-blue-300); letter-spacing: 0.05em; text-transform: uppercase; }
+        .result-card { background: rgba(2,6,23,0.75); border: 1px solid rgba(255,255,255,0.1); padding: 1rem; border-radius: 0.75rem; width: 100%; max-width: 32rem; backdrop-filter: blur(4px); text-align: left; }
+        .result-card-header { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; margin-bottom: 0.5rem; }
+        .result-label { color: var(--c-blue-300); font-weight: bold; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; display: block; }
+        .result-val { color: white; font-weight: bold; font-size: 0.85rem; }
+        .result-stats { display: flex; justify-content: space-between; align-items: center; }
+        .result-acc { font-size: 0.75rem; color: var(--c-blue-200); line-height: 1.5; font-weight: 600; }
+        .result-score-label { text-align: right; }
+        .result-score-val { font-size: 2.5rem; font-weight: 900; letter-spacing: -0.02em; }
+        .result-desc { font-size: 0.85rem; color: var(--c-blue-100); font-weight: 600; line-height: 1.5; max-width: 28rem; margin: 0 auto; }
+
+        /* ================= MODAL & POP-UP (REGISTRASI DLL) ================= */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.8); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 1rem; }
+        .modal-box { background: var(--c-blue-950); border: 1px solid rgba(59,130,246,0.5); border-radius: 1rem; padding: 1.5rem; width: 100%; max-width: 24rem; box-shadow: 0 25px 50px rgba(0,0,0,0.5); }
+        .modal-center { text-align: center; }
+        .modal-icon { font-size: 2.5rem; margin-bottom: 0.5rem; display: block; }
+        .modal-title { font-size: 1rem; font-weight: bold; color: var(--c-blue-300); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
+        .modal-subtitle { font-size: 0.75rem; color: var(--c-blue-200); font-weight: 600; margin-bottom: 1rem; line-height: 1.4; }
+        
+        .form-group { text-align: left; margin-bottom: 0.75rem; }
+        .form-label { display: block; font-size: 0.65rem; font-family: monospace; color: var(--c-slate-300); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
+        .form-input { width: 100%; padding: 0.5rem 0.75rem; background: var(--c-blue-900); border: 1px solid var(--c-blue-700); border-radius: 0.5rem; font-family: monospace; font-size: 0.85rem; color: white; transition: 0.2s; }
+        .form-input:focus { outline: none; border-color: var(--c-blue-500); }
+        .form-error { color: var(--c-rose-400); font-size: 0.65rem; font-weight: bold; margin-top: 0.5rem; display: block; }
+        
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; margin-bottom: 0.75rem; }
+        .modal-close { background: transparent; border: none; color: var(--c-blue-200); font-size: 1.25rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .modal-close:hover { color: white; }
+        .info-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; font-size: 0.75rem; margin-bottom: 0.5rem; }
+        .info-label { color: var(--c-blue-200); font-weight: 600; }
+        .info-val { color: white; font-weight: 500; }
+        .info-val.highlight { color: var(--c-blue-300); font-weight: bold; }
+        .info-border { border-top: 1px solid rgba(255,255,255,0.15); padding-top: 0.5rem; margin-top: 0.5rem; font-size: 0.75rem; }
+        .info-text { color: white; line-height: 1.5; font-weight: 500; }
+        .info-credit { font-size: 0.65rem; color: var(--c-blue-300); margin-top: 0.25rem; }
+        .info-credit span { color: var(--c-cyan-400); font-weight: bold; }
+        
+        .profile-img-wrap { width: 5rem; height: 5rem; border-radius: 50%; overflow: hidden; border: 2px solid rgba(245,158,11,0.5); box-shadow: 0 10px 15px rgba(0,0,0,0.1); background: #020617; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto; }
+        .profile-img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-name { font-weight: 800; font-size: 0.9rem; color: white; margin-bottom: 0.125rem; }
+        .profile-role { font-size: 0.65rem; color: var(--c-amber-400); font-family: monospace; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 0.125rem; }
+        .profile-school { font-size: 0.75rem; color: var(--c-blue-200); font-weight: 500; }
+
+        /* Responsivitas Layar */
+        @media (min-width: 768px) {
+            .hero-title { font-size: 4rem; }
+            .hero-subtitle { font-size: 3rem; }
+            .btn-start { font-size: 1.1rem; padding: 1rem 2.5rem; }
+            .section-header { font-size: 1.1rem; }
+            .welcome-text, .item-title, .item-desc, .formula-main { font-size: 1rem; }
+            .lab-controls .slider-header, .lab-controls .analysis-text, .lkpd-col-1, .quiz-question { font-size: 0.9rem; }
+            .lkpd-col-2, .opt-text { font-size: 0.8rem; }
+            .equation-float { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" src="assets/musik_latar.mp3" loop></audio>
+
+    <!-- Container Utama -->
+    <div class="app-container">
+        
+        <!-- Tombol Utilitas -->
+        <div id="util-buttons" class="util-buttons hidden">
+            <button onclick="openModal('info')" class="btn-circle info" title="Identitas Materi">i</button>
+            <button onclick="openModal('developer')" class="btn-circle dev" title="Profil Pengembang">⭐</button>
+        </div>
+
+        <!-- SIDEBAR NAVIGASI -->
+        <aside id="sidebar" class="sidebar hidden">
+            <div>
+                <div class="logo-container">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v16h16M4 12c4-6 8-6 12 0s4 6 4 6"></path>
+                    </svg>
+                    <span class="text-shadow-heavy">Lab Maya</span>
+                </div>
+                
+                <nav class="nav-menu">
+                    <button onclick="switchScreen('tujuan')" id="btn-tujuan" class="btn-nav"><span>🎯</span> Tujuan Belajar</button>
+                    <button onclick="switchScreen('teori')" id="btn-teori" class="btn-nav"><span>📚</span> Teori Singkat</button>
+                    <button onclick="switchScreen('lab')" id="btn-lab" class="btn-nav"><span>🔬</span> Laboratorium</button>
+                    <button onclick="switchScreen('lkpd')" id="btn-lkpd" class="btn-nav"><span>📋</span> LKPD Maya</button>
+                    <button onclick="switchScreen('kuis')" id="btn-kuis" class="btn-nav"><span>📝</span> Kuis Evaluasi</button>
+                    <button onclick="switchScreen('beranda')" class="btn-nav exit"><span>🚪</span> Keluar</button>
+                </nav>
+            </div>
+            
+            <div class="music-control">
+                <button id="btn-music-toggle" onclick="toggleBgMusic()" class="btn-music off">Musik Latar: OFF</button>
+                <div class="copyright text-shadow-heavy">
+                    <span>© 2026 Lab maya fungsi kuadrat</span>
+                    <span>Dibuat dengan bantuan Gemini AI</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- KONTEN UTAMA -->
+        <main id="main-content" class="main-content full-width">
+            
+            <!-- Beranda -->
+            <section id="screen-beranda" class="screen-content">
+                <div></div>
+                <div class="hero-wrapper">
+                    <div class="hero-card">
+                        <svg class="svg-hero" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke="rgba(255,255,255,0.15)" stroke-width="1" d="M2 12h20M12 2v20M5 2v20M9 2v20M15 2v20M19 2v20M2 5h20M2 9h20M2 15h20M2 19h20" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M4 5c4 10 12 10 16 0" />
+                            <circle cx="12" cy="11" r="2" fill="#fbbf24" class="animate-ping" />
+                            <circle cx="12" cy="11" r="2.5" fill="#f59e0b" />
+                        </svg>
+                        <div class="badge">LAB MAYA MATEMATIKA</div>
+                        <div>
+                            <h1 class="hero-title">Eksplorasi Praktis</h1>
+                            <h2 class="hero-subtitle">Grafik Fungsi Kuadrat</h2>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <button onclick="startLearningFlow()" class="btn-start">Mulai Belajar ➔</button>
+                </div>
+            </section>
+
+            <!-- Tujuan Belajar -->
+            <section id="screen-tujuan" class="screen-content hidden">
+                <div style="flex:1; overflow-y:auto; padding-right:0.25rem;">
+                    <p class="welcome-text text-shadow-medium">
+                        Selamat datang di Laboratorium Maya! Temukan bagaimana koefisien <span class="math-var">a</span>, <span class="math-var">b</span>, dan konstanta <span class="math-var">c</span> menentukan bentuk kurva parabola secara visual, interaktif, dan luring dengan iringan audio yang tenang.
+                    </p>
+
+                    <h2 class="section-header text-shadow-heavy"><span>🎯</span> Tujuan Pembelajaran</h2>
+                    <p class="text-shadow-medium" style="font-size:0.8rem; font-weight:600; margin-bottom:0.75rem;">Setelah menyelesaikan seluruh kegiatan di laboratorium maya ini, Anda diharapkan mampu:</p>
+                    
+                    <div class="grid-2">
+                        <div class="glass-panel item-row">
+                            <span class="item-icon text-cyan">🚀</span>
+                            <div>
+                                <h4 class="item-title text-shadow-heavy">Karakteristik Nilai <span class="math-var">a</span></h4>
+                                <p class="item-desc">Menganalisis arah terbukanya kurva (ke atas/bawah) berdasarkan nilai koefisien <span class="math-var">a</span>.</p>
+                            </div>
+                        </div>
+                        <div class="glass-panel item-row">
+                            <span class="item-icon text-cyan">🚀</span>
+                            <div>
+                                <h4 class="item-title text-shadow-heavy">Pergeseran Sumbu Simetri <span class="math-var">b</span></h4>
+                                <p class="item-desc">Menemukan perubahan posisi sumbu simetri parabola akibat perubahan nilai koefisien <span class="math-var">b</span>.</p>
+                            </div>
+                        </div>
+                        <div class="glass-panel item-row">
+                            <span class="item-icon text-cyan">🚀</span>
+                            <div>
+                                <h4 class="item-title text-shadow-heavy">Titik Potong <span class="math-var">c</span></h4>
+                                <p class="item-desc">Memahami peran konstanta <span class="math-var">c</span> sebagai titik potong grafik dengan Sumbu-<span class="math-var">Y</span>.</p>
+                            </div>
+                        </div>
+                        <div class="glass-panel item-row">
+                            <span class="item-icon text-cyan">🚀</span>
+                            <div>
+                                <h4 class="item-title text-shadow-heavy">Diskriminan (<span class="math-var">D</span>)</h4>
+                                <p class="item-desc">Menemukan hubungan antara jumlah titik potong Sumbu-<span class="math-var">X</span> dengan nilai diskriminan <span class="math-var">D</span> = <span class="math-var">b</span><sup>2</sup> - 4<span class="math-var">ac</span>.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bottom-nav">
+                    <button onclick="switchScreen('beranda')" class="btn-text text-shadow-heavy">➔ Kembali ke Beranda</button>
+                    <button onclick="switchScreen('teori')" class="btn-action btn-primary">Lanjut ke Teori ➔</button>
+                </div>
+            </section>
+
+            <!-- Teori Singkat -->
+            <section id="screen-teori" class="screen-content hidden">
+                <div>
+                    <h2 class="section-header text-shadow-heavy"><span>📚</span> Teori Singkat Fungsi Kuadrat</h2>
+                    
+                    <div class="formula-box text-shadow-heavy">
+                        <span class="formula-title">Bentuk Umum Persamaan</span>
+                        <span class="formula-main"><span class="math-var">f</span>(<span class="math-var">x</span>) = <span class="math-var">ax</span><sup>2</sup> + <span class="math-var">bx</span> + <span class="math-var">c</span></span>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="glass-panel-light">
+                            <strong class="item-title text-shadow-heavy" style="display:block; margin-bottom:0.25rem;">Koefisien <span class="math-var">a</span></strong>
+                            <div class="item-desc text-shadow-medium" style="font-weight:600; color:#e2e8f0;">
+                                <span class="text-emerald font-bold"><span class="math-var">a</span> &gt; 0 :</span> Terbuka ke atas.<br>
+                                <span class="text-rose font-bold"><span class="math-var">a</span> &lt; 0 :</span> Terbuka ke bawah.
+                            </div>
+                        </div>
+                        <div class="glass-panel-light">
+                            <strong class="item-title text-shadow-heavy" style="display:block; margin-bottom:0.25rem;">Koefisien <span class="math-var">b</span></strong>
+                            <div class="item-desc text-shadow-medium" style="font-weight:600; color:#e2e8f0;">
+                                Sumbu Simetri:<br>
+                                <span class="font-bold" style="color:var(--c-blue-300); display:inline-flex; align-items:center; gap:0.25rem; margin:0.2rem 0;">
+                                    <span class="math-var">x</span> = 
+                                    <span style="display:inline-flex; flex-direction:column; align-items:center; font-size:0.7em;">
+                                        <span style="border-bottom:1px solid; padding-bottom:1px;">-<span class="math-var">b</span></span>
+                                        <span style="padding-top:1px;">2<span class="math-var">a</span></span>
+                                    </span>
+                                </span><br>
+                                Menentukan puncak.
+                            </div>
+                        </div>
+                        <div class="glass-panel-light">
+                            <strong class="item-title text-shadow-heavy" style="display:block; margin-bottom:0.25rem;">Konstanta <span class="math-var">c</span></strong>
+                            <div class="item-desc text-shadow-medium" style="font-weight:600; color:#e2e8f0;">
+                                Potong Sumbu-<span class="math-var">Y</span>:<br>
+                                Koordinat potong berada di <span style="color:var(--c-blue-300);" class="font-bold">(0, <span class="math-var">c</span>)</span>.<br>
+                                Menggeser kurva vertikal.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bottom-nav">
+                    <button onclick="switchScreen('tujuan')" class="btn-text text-shadow-heavy">➔ Kembali ke Tujuan</button>
+                    <button onclick="switchScreen('lab')" class="btn-action btn-primary">Masuk ke Lab Maya ➔</button>
+                </div>
+            </section>
+
+            <!-- Laboratorium Eksperimen Grafik -->
+            <section id="screen-lab" class="screen-content hidden">
+                <h2 class="section-header text-shadow-heavy" style="border:none; margin-bottom:0;"><span>🔬</span> Laboratorium Eksperimen</h2>
+
+                <div class="grid-lab">
+                    <!-- Panel Kontrol Kiri -->
+                    <div class="glass-panel lab-controls">
+                        <div class="slider-group">
+                            <div class="slider-header text-shadow-medium">
+                                <span>Nilai <span class="math-var">a</span> (Kelengkungan)</span>
+                                <span id="val-a" class="slider-val">1.0</span>
+                            </div>
+                            <input type="range" id="slide-a" min="-3" max="3" step="0.2" value="1" oninput="updateLab()" class="slider">
+                        </div>
+                        <div class="slider-group">
+                            <div class="slider-header text-shadow-medium">
+                                <span>Nilai <span class="math-var">b</span> (Sumbu Simetri)</span>
+                                <span id="val-b" class="slider-val">0.0</span>
+                            </div>
+                            <input type="range" id="slide-b" min="-4" max="4" step="0.2" value="0" oninput="updateLab()" class="slider">
+                        </div>
+                        <div class="slider-group">
+                            <div class="slider-header text-shadow-medium">
+                                <span>Nilai <span class="math-var">c</span> (Titik Potong Y)</span>
+                                <span id="val-c" class="slider-val">0.0</span>
+                            </div>
+                            <input type="range" id="slide-c" min="-5" max="5" step="0.2" value="0" oninput="updateLab()" class="slider">
+                        </div>
+
+                        <!-- Real-time Analysis Card -->
+                        <div class="analysis-card">
+                            <div class="analysis-header">
+                                <span class="analysis-title text-shadow-heavy">Analisis Waktu Nyata:</span>
+                                <button onclick="resetLab()" class="btn-reset">🔄 Reset</button>
+                            </div>
+                            <p id="lab-analysis-open" class="analysis-text text-shadow-medium">Kurva: -</p>
+                            <p id="lab-analysis-disc" class="analysis-text text-shadow-medium">Diskriminan: -</p>
+                            <p id="lab-analysis-pts" class="analysis-text text-shadow-medium">Titik Potong: -</p>
+                        </div>
+                    </div>
+
+                    <!-- Panel Grafik Kanan -->
+                    <div class="canvas-wrapper">
+                        <div id="equation-text" class="equation-float"></div>
+                        <canvas id="graphCanvas"></canvas>
+                    </div>
+                </div>
+
+                <div class="bottom-nav">
+                    <button onclick="switchScreen('teori')" class="btn-text text-shadow-heavy">➔ Kembali ke Teori</button>
+                    <button onclick="switchScreen('lkpd')" class="btn-action btn-primary">Lanjut ke LKPD Maya ➔</button>
+                </div>
+            </section>
+
+            <!-- Halaman LKPD Maya -->
+            <section id="screen-lkpd" class="screen-content hidden">
+                <div style="display:flex; flex-direction:column; height:100%; justify-content:space-between;">
+                    <div style="display:flex; flex-direction:column; flex:1; min-height:0;">
+                        <h2 class="section-header text-shadow-heavy" style="margin-bottom:0.25rem;"><span>📋</span> LKPD: Lembar Kerja Peserta Didik</h2>
+                        
+                        <div class="lkpd-header">
+                            <div><span class="lkpd-info">NAMA SISWA:</span><span id="lkpd-display-nama" class="lkpd-val">-</span></div>
+                            <div><span class="lkpd-info">KELAS:</span><span id="lkpd-display-kelas" class="lkpd-val">-</span></div>
+                        </div>
+
+                        <p class="text-shadow-medium" style="font-size:0.75rem; font-weight:600; color:var(--c-blue-200); margin-bottom:0.5rem;">Catat hasil pengamatan laboratorium Anda pada tabel interaktif di bawah ini:</p>
+
+                        <div class="lkpd-table-wrapper">
+                            <div class="lkpd-grid lkpd-thead text-shadow-heavy">
+                                <div class="col-span-3">Kasus / Variabel</div>
+                                <div class="col-span-4">Hasil Pengamatan (Bentuk & Kedudukan)</div>
+                                <div class="col-span-5">Kesimpulan Mandiri Anda</div>
+                            </div>
+                            
+                            <div class="lkpd-grid lkpd-row">
+                                <div class="col-span-3 lkpd-col-1 text-shadow-medium"><span class="math-var">a</span> &gt; 0 vs <span class="math-var">a</span> &lt; 0</div>
+                                <div class="col-span-4 lkpd-col-2">Geser <span class="math-var">a</span> ke positif lalu ke negatif. Amati arah kelengkungan.</div>
+                                <div class="col-span-5"><input type="text" id="lkpd-note-a" placeholder="Tulis hasil pengamatan..." class="lkpd-input"></div>
+                            </div>
+                            <div class="lkpd-grid lkpd-row">
+                                <div class="col-span-3 lkpd-col-1 text-shadow-medium">Pergeseran <span class="math-var">b</span></div>
+                                <div class="col-span-4 lkpd-col-2">Ubah nilai <span class="math-var">b</span> saat <span class="math-var">a</span> tetap. Ke mana sumbu simetri bergeser?</div>
+                                <div class="col-span-5"><input type="text" id="lkpd-note-b" placeholder="Tulis hasil pengamatan..." class="lkpd-input"></div>
+                            </div>
+                            <div class="lkpd-grid lkpd-row">
+                                <div class="col-span-3 lkpd-col-1 text-shadow-medium">Konstanta <span class="math-var">c</span></div>
+                                <div class="col-span-4 lkpd-col-2">Ubah nilai <span class="math-var">c</span>. Amati pergeseran vertikal titik potong Sumbu-Y.</div>
+                                <div class="col-span-5"><input type="text" id="lkpd-note-c" placeholder="Tulis hasil pengamatan..." class="lkpd-input"></div>
+                            </div>
+                            <div class="lkpd-grid lkpd-row">
+                                <div class="col-span-3 lkpd-col-1 text-shadow-medium">Diskriminan (<span class="math-var">D</span>)</div>
+                                <div class="col-span-4 lkpd-col-2">Atur agar D &gt; 0, D = 0, D &lt; 0. Amati jumlah titik potong Sumbu-X.</div>
+                                <div class="col-span-5"><input type="text" id="lkpd-note-d" placeholder="Tulis hasil pengamatan..." class="lkpd-input"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bottom-nav">
+                        <div class="bottom-nav-group">
+                            <button onclick="switchScreen('lab')" class="btn-action btn-secondary">◀ Kembali ke Lab</button>
+                            <button onclick="downloadLKPD()" class="btn-action btn-success">💾 Unduh Laporan</button>
+                            <button onclick="clearLKPD()" class="btn-action btn-outline">🧹 Bersihkan</button>
+                        </div>
+                        <button onclick="switchScreen('kuis')" class="btn-action btn-primary">Lanjut ke Kuis ➔</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Kuis Evaluasi -->
+            <section id="screen-kuis" class="screen-content hidden">
+                <div class="quiz-wrapper" id="quiz-container">
+                    <!-- Dinamis lewat JS -->
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL POP-UP: REGISTRASI IDENTITAS AWAL -->
+    <div id="modal-identitas" class="modal-overlay hidden">
+        <div class="modal-box modal-center">
+            <span class="modal-icon">📝</span>
+            <h3 class="modal-title text-shadow-heavy">Identitas Siswa</h3>
+            <p class="modal-subtitle text-shadow-medium">Tulis nama dan kelas Anda untuk memulai petualangan belajar di Lab Maya.</p>
+
+            <div class="form-group">
+                <label class="form-label">Nama Lengkap</label>
+                <input type="text" id="reg-nama" placeholder="Ketik nama lengkap..." class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Kelas / Sektor</label>
+                <input type="text" id="reg-kelas" placeholder="Contoh: X - MIPA 1" class="form-input">
+            </div>
+            <span id="reg-error-msg" class="form-error hidden">⚠️ Mohon isi semua kolom nama dan kelas!</span>
+
+            <button onclick="submitIdentitas()" class="btn-action btn-primary" style="width:100%; margin-top:1rem; padding:0.6rem;">Konfirmasi & Belajar 🚀</button>
+        </div>
+    </div>
+
+    <!-- MODAL POP-UP: IDENTITAS MATERI -->
+    <div id="modal-info" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 class="modal-title" style="margin:0;">ℹ️ Identitas Materi</h3>
+                <button onclick="closeModal('info')" class="modal-close">&times;</button>
+            </div>
+            <div>
+                <div class="info-grid">
+                    <span class="info-label">Tingkat/Fase:</span><span class="info-val">SMA/Fase E</span>
+                    <span class="info-label">Unit/Sub Unit:</span><span class="info-val">Aljabar dan Fungsi/Persamaan dan Fungsi Kuadrat</span>
+                    <span class="info-label">Materi:</span><span class="info-val highlight">Grafik Fungsi Kuadrat</span>
+                </div>
+                <div class="info-border">
+                    <span class="info-label" style="display:block; margin-bottom:0.25rem;">Tujuan Pembelajaran (TP):</span>
+                    <p class="info-text">Menyelesaikan masalah yang berkaitan dengan persamaan dan fungsi kuadrat.</p>
+                </div>
+            </div>
+            <div style="text-align:right; margin-top:1rem;">
+                <button onclick="closeModal('info')" class="btn-action btn-primary">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POP-UP: PROFIL PENGEMBANG -->
+    <div id="modal-developer" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 class="modal-title" style="margin:0;">⭐ Profil Pengembang</h3>
+                <button onclick="closeModal('developer')" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-center">
+                <div class="profile-img-wrap">
+                    <!-- Path gambar offline: assets/profil.png -->
+                    <img id="dev-photo" src="assets/profil.png" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23f59e0b\'><path d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/></svg>';" alt="Ari Kusriani Iman" class="profile-img">
+                </div>
+                <h4 class="profile-name">Ari Kusriani Iman</h4>
+                <p class="profile-role">Guru Matematika</p>
+                <p class="profile-school">SMAN 1 Ngamprah</p>
+            </div>
+            <div style="text-align:right; margin-top:1rem;">
+                <button onclick="closeModal('developer')" class="btn-action btn-primary">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROGRAM UTAMA JAVASCRIPT -->
+    <script>
+        // --- 1. SINTESIS AUDIO INSTAN (Offline Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now); osc.stop(now + 0.12);
+            } else if (type === 'correct') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(523.25, now); osc.frequency.setValueAtTime(659.25, now + 0.08); osc.frequency.setValueAtTime(783.99, now + 0.16); osc.frequency.setValueAtTime(1046.50, now + 0.24);
+                gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now); osc.stop(now + 0.35);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(180, now); osc.frequency.linearRampToValueAtTime(110, now + 0.3);
+                gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+                osc.start(now); osc.stop(now + 0.32);
+            }
+        }
+
+        // --- 2. KENDALI MUSIK LATAR BELAKANG (Offline) ---
+        const bgMusic = document.getElementById('bg-music');
+        let bgMusicPlaying = false;
+
+        function toggleBgMusic() {
+            playSound('click');
+            bgMusicPlaying ? stopBgMusic() : startBgMusic();
+        }
+
+        function initMusicAuto() {
+            if (!bgMusicPlaying) startBgMusic();
+        }
+
+        function startBgMusic() {
+            bgMusicPlaying = true;
+            let btn = document.getElementById('btn-music-toggle');
+            btn.innerHTML = '🎵 Musik: ON';
+            btn.classList.remove('off'); btn.classList.add('on');
+            bgMusic.volume = 0.35;
+            bgMusic.play().catch(e => console.log("Autoplay blocked."));
+        }
+
+        function stopBgMusic() {
+            bgMusicPlaying = false;
+            let btn = document.getElementById('btn-music-toggle');
+            btn.innerHTML = '🔇 Musik: OFF';
+            btn.classList.remove('on'); btn.classList.add('off');
+            bgMusic.pause();
+        }
+
+        // --- 3. SISTEM NAVIGASI LAYAR & ALUR REGISTRASI ---
+        let namaPeserta = ""; let kelasPeserta = "";
+
+        function startLearningFlow() {
+            playSound('click');
+            initMusicAuto();
+            if (!namaPeserta || !kelasPeserta) {
+                document.getElementById('modal-identitas').classList.remove('hidden');
+                document.getElementById('reg-nama').focus();
+            } else {
+                switchScreen('tujuan');
+            }
+        }
+
+        function submitIdentitas() {
+            const namaInput = document.getElementById('reg-nama').value.trim();
+            const kelasInput = document.getElementById('reg-kelas').value.trim();
+            const errorMsg = document.getElementById('reg-error-msg');
+
+            if (!namaInput || !kelasInput) {
+                playSound('wrong'); errorMsg.classList.remove('hidden'); return;
+            }
+            errorMsg.classList.add('hidden');
+            namaPeserta = namaInput; kelasPeserta = kelasInput;
+            playSound('correct');
+            document.getElementById('modal-identitas').classList.add('hidden');
+            document.getElementById('lkpd-display-nama').innerText = namaPeserta;
+            document.getElementById('lkpd-display-kelas').innerText = kelasPeserta;
+            switchScreen('tujuan');
+        }
+
+        function switchScreen(screenId) {
+            playSound('click');
+            document.querySelectorAll('.screen-content').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`screen-${screenId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.btn-nav').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById(`btn-${screenId}`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            const utilButtons = document.getElementById('util-buttons');
+
+            if (screenId === 'beranda') {
+                sidebar.classList.add('hidden');
+                mainContent.classList.add('full-width');
+                utilButtons.classList.add('hidden');
+            } else {
+                sidebar.classList.remove('hidden');
+                mainContent.classList.remove('full-width');
+                utilButtons.classList.remove('hidden');
+            }
+
+            if (screenId === 'lab') setTimeout(initCanvas, 50);
+            if (screenId === 'kuis') resetQuiz();
+        }
+
+        function openModal(modalId) { playSound('click'); document.getElementById(`modal-${modalId}`).classList.remove('hidden'); }
+        function closeModal(modalId) { playSound('click'); document.getElementById(`modal-${modalId}`).classList.add('hidden'); }
+
+        // --- 4. LOGIKA LAB MAYA (CANVAS PLOT) ---
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function initCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth * window.devicePixelRatio;
+            canvas.height = container.clientHeight * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            updateLab();
+        }
+
+        function updateLab() {
+            let a = parseFloat(document.getElementById('slide-a').value);
+            let b = parseFloat(document.getElementById('slide-b').value);
+            let c = parseFloat(document.getElementById('slide-c').value);
+
+            if (a === 0) a = 0.05; 
+
+            document.getElementById('val-a').innerText = a.toFixed(1);
+            document.getElementById('val-b').innerText = b.toFixed(1);
+            document.getElementById('val-c').innerText = c.toFixed(1);
+
+            const bSign = b >= 0 ? `+ ${b.toFixed(1)}` : `- ${Math.abs(b).toFixed(1)}`;
+            const cSign = c >= 0 ? `+ ${c.toFixed(1)}` : `- ${Math.abs(c).toFixed(1)}`;
+            document.getElementById('equation-text').innerHTML = `<span class="math-var">f</span>(<span class="math-var">x</span>) = ${a.toFixed(1)}<span class="math-var">x</span><sup>2</sup> ${bSign}<span class="math-var">x</span> ${cSign}`;
+
+            const D = (b * b) - (4 * a * c);
+            const openDir = a > 0 ? "Terbuka ke atas (Puncak Min)" : "Terbuka ke bawah (Puncak Maks)";
+            let discDesc = "", pointsDesc = "";
+
+            if (D > 0) {
+                discDesc = "Memotong Sumbu-X di 2 titik";
+                const x1 = (-b + Math.sqrt(D)) / (2 * a), x2 = (-b - Math.sqrt(D)) / (2 * a);
+                pointsDesc = `Sumbu-X: <span class="font-bold text-blue">(${x1.toFixed(2)}, 0)</span> & <span class="font-bold text-blue">(${x2.toFixed(2)}, 0)</span><br>Sumbu-Y: <span class="font-bold text-blue">(0, ${c.toFixed(1)})</span>`;
+            } else if (D === 0) {
+                discDesc = "Menyinggung Sumbu-X";
+                const x = -b / (2 * a);
+                pointsDesc = `Sumbu-X: <span class="font-bold text-blue">(${x.toFixed(2)}, 0)</span><br>Sumbu-Y: <span class="font-bold text-blue">(0, ${c.toFixed(1)})</span>`;
+            } else {
+                discDesc = "Definit (Tidak memotong sumbu X)";
+                pointsDesc = `Sumbu-X: Tidak memotong<br>Sumbu-Y: <span class="font-bold text-blue">(0, ${c.toFixed(1)})</span>`;
+            }
+
+            document.getElementById('lab-analysis-open').innerHTML = `Kurva: <span class="font-bold text-blue">${openDir}</span>`;
+            document.getElementById('lab-analysis-disc').innerHTML = `Diskriminan: <span class="font-bold text-blue"><span class="math-var">D</span> = ${D.toFixed(2)}</span> (${discDesc})`;
+            document.getElementById('lab-analysis-pts').innerHTML = `<span class="font-bold text-blue">Titik Potong:</span><br>${pointsDesc}`;
+
+            drawGraph(a, b, c);
+        }
+
+        function resetLab() {
+            playSound('click');
+            document.getElementById('slide-a').value = 1.0;
+            document.getElementById('slide-b').value = 0.0;
+            document.getElementById('slide-c').value = 0.0;
+            updateLab();
+        }
+
+        function drawGraph(a, b, c) {
+            const w = canvas.width / window.devicePixelRatio; const h = canvas.height / window.devicePixelRatio;
+            ctx.clearRect(0, 0, w, h);
+            const scale = 25; const originX = w / 2; const originY = h / 2 + 30; 
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)'; ctx.lineWidth = 1;
+            for (let x = originX % scale; x < w; x += scale) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+            for (let y = originY % scale; y < h; y += scale) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(w, originY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, h); ctx.stroke();
+
+            ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            for (let mathX = -10; mathX <= 10; mathX++) {
+                if (mathX === 0) continue;
+                const pixX = originX + (mathX * scale); ctx.fillText(mathX, pixX, originY + 5);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.beginPath(); ctx.moveTo(pixX, originY - 3); ctx.lineTo(pixX, originY + 3); ctx.stroke();
+            }
+            ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+            for (let mathY = -10; mathY <= 10; mathY++) {
+                if (mathY === 0) continue;
+                const pixY = originY - (mathY * scale); ctx.fillText(mathY, originX - 6, pixY);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.beginPath(); ctx.moveTo(originX - 3, pixY); ctx.lineTo(originX + 3, pixY); ctx.stroke();
+            }
+
+            ctx.fillStyle = '#60a5fa'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('X', w - 10, originY - 12); ctx.fillText('Y', originX + 12, 12);
+
+            ctx.strokeStyle = '#2563eb'; ctx.shadowColor = '#60a5fa'; ctx.shadowBlur = 6; ctx.lineWidth = 3; ctx.beginPath();
+            let firstPoint = true;
+            for (let pixX = 0; pixX < w; pixX++) {
+                const mathX = (pixX - originX) / scale; const mathY = (a * mathX * mathX) + (b * mathX) + c; const pixY = originY - (mathY * scale);
+                if (pixY >= -20 && pixY <= h + 20) { if (firstPoint) { ctx.moveTo(pixX, pixY); firstPoint = false; } else { ctx.lineTo(pixX, pixY); } }
+            }
+            ctx.stroke(); ctx.shadowBlur = 0;
+
+            const yInterceptY = originY - (c * scale);
+            ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(originX, yInterceptY, 6, 0, 2 * Math.PI); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'left'; ctx.fillText(` (0, ${c.toFixed(1)})`, originX + 8, yInterceptY);
+
+            const D = (b * b) - (4 * a * c);
+            if (D >= 0) {
+                let roots = D > 0 ? [(-b + Math.sqrt(D)) / (2 * a), (-b - Math.sqrt(D)) / (2 * a)] : [-b / (2 * a)];
+                roots.forEach(root => {
+                    const rootX = originX + (root * scale);
+                    ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(rootX, originY, 6, 0, 2 * Math.PI); ctx.fill();
+                    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+                    ctx.fillStyle = '#34d399'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText(`(${root.toFixed(1)}, 0)`, rootX, originY - 12);
+                });
+            }
+        }
+
+        window.addEventListener('resize', () => { if (!document.getElementById('screen-lab').classList.contains('hidden')) initCanvas(); });
+
+        // --- 5. LOGIKA INTERAKTIF LKPD ---
+        function downloadLKPD() {
+            playSound('click');
+            const [nA, nB, nC, nD] = ['a', 'b', 'c', 'd'].map(id => document.getElementById(`lkpd-note-${id}`).value.trim() || 'Tidak ada catatan.');
+            const text = `LAPORAN LKPD MANDIRI - GRAFIK FUNGSI KUADRAT\n==============================================\nNama Peserta : ${namaPeserta || 'Belum Diisi'}\nKelas/Sektor : ${kelasPeserta || 'Belum Diisi'}\nTanggal      : ${new Date().toLocaleDateString('id-ID')}\n==============================================\n\nHASIL ANALISIS LABORATORIUM:\n\n1. Koefisien 'a':\n   - Catatan: ${nA}\n\n2. Koefisien 'b':\n   - Catatan: ${nB}\n\n3. Konstanta 'c':\n   - Catatan: ${nC}\n\n4. Diskriminan 'D':\n   - Catatan: ${nD}\n\n==============================================\nDibuat di Lab Maya Fungsi Kuadrat dengan CSS Luring Murni.`;
+            const blob = new Blob([text], { type: 'text/plain' });
+            const anchor = document.createElement('a'); anchor.download = `LKPD_Fungsi_Kuadrat_${namaPeserta || 'Siswa'}.txt`;
+            anchor.href = window.URL.createObjectURL(blob); anchor.click(); window.URL.revokeObjectURL(anchor.href);
+        }
+
+        function clearLKPD() {
+            playSound('click');
+            ['a', 'b', 'c', 'd'].forEach(id => document.getElementById(`lkpd-note-${id}`).value = '');
+        }
+
+        // --- 6. LOGIKA KUIS EVALUASI ---
+        const listKuis = [
+            { tanya: "Pada persamaan kuadrat <span class='math-var'>f</span>(<span class='math-var'>x</span>) = <span class='math-var'>ax</span><sup>2</sup> + <span class='math-var'>bx</span> + <span class='math-var'>c</span>, jika nilai koefisien kelengkungan bernilai negatif (<span class='math-var'>a</span> &lt; 0), maka grafik tersebut...", pilihan: ["Terbuka ke samping kanan secara horizontal", "Terbuka ke atas dengan titik puncak minimum", "Terbuka ke bawah dengan titik puncak maksimum", "Membentuk garis lurus diagonal memotong pusat", "Terbuka ke samping kiri"], benar: 2 },
+            { tanya: "Titik koordinat intersep grafik fungsi kuadrat <span class='math-var'>f</span>(<span class='math-var'>x</span>) = 2<span class='math-var'>x</span><sup>2</sup> - 5<span class='math-var'>x</span> + 6 terhadap sumbu-<span class='math-var'>Y</span> terletak tepat di koordinat...", pilihan: ["(0, 6)", "(6, 0)", "(0, -5)", "Kurva tidak memotong sumbu-Y sama sekali", "(6, 6)"], benar: 0 },
+            { tanya: "Jika suatu grafik fungsi kuadrat menyinggung sumbu-<span class='math-var'>X</span> hanya di tepat satu titik koordinat tunggal, maka kriteria nilai Diskriminannya (<span class='math-var'>D</span>) adalah...", pilihan: ["<span class='math-var'>D</span> &gt; 0", "<span class='math-var'>D</span> &lt; 0", "<span class='math-var'>D</span> = 0", "D bernilai tak terhingga", "D tidak dapat didefinisikan secara matematika"], benar: 2 },
+            { tanya: "Persamaan matematis manakah di bawah ini yang memformulasikan kedudukan garis sumbu simetri grafik fungsi kuadrat?", pilihan: [`<span class="math-var">x</span> = -<span class="math-var">b</span> / <span class="math-var">a</span>`, `<span class="math-var">x</span> = -<span class="math-var">b</span> / (2<span class="math-var">a</span>)`, `<span class="math-var">x</span> = <span class="math-var">b</span><sup>2</sup> - 4<span class="math-var">ac</span>`, `<span class="math-var">x</span> = <span class="math-var">c</span> / <span class="math-var">a</span>`, `<span class="math-var">x</span> = -<span class="math-var">c</span> / (2<span class="math-var">a</span>)`], benar: 1 },
+            { tanya: "Identifikasi kurva fungsi kuadrat di bawah ini yang secara geometris dipastikan terbuka secara vertikal ke arah atas!", pilihan: ["f(x) = -3x² + 5x - 2", "f(x) = -x² - 2x + 1", "f(x) = 0.5x² + 2x + 3", "f(x) = -4x²", "f(x) = -0.5x² + 3"], benar: 2 },
+            { tanya: "Apabila nilai Diskriminan bernilai kurang dari nol (<span class='math-var'>D</span> &lt; 0), maka kedudukan geometris kurva kuadrat tersebut terhadap sumbu koordinat horizontal adalah...", pilihan: ["Memotong sumbu-X di 2 titik koordinat terpisah", "Tidak memotong maupun menyinggung sumbu-X", "Kurva selalu menembus titik pusat kartesius (0,0)", "Membentuk plot garis lurus mendatar", "Menyinggung sumbu-X tepat di satu titik"], benar: 1 },
+            { tanya: "Fungsi kuadrat f(x) memiliki formulasi <span class='math-var'>f</span>(<span class='math-var'>x</span>) = <span class='math-var'>x</span><sup>2</sup> - 4, konstanta c bernilai -4. Posisi titik intersep sumbu-<span class='math-var'>Y</span> yang benar adalah...", pilihan: ["(0, 4)", "(-4, 0)", "(0, -4)", "(0, 0)", "(4, 0)"], benar: 2 },
+            { tanya: "Secara terminologi matematika, kurva geometris melengkung simetris yang dihasilkan dari fungsi kuadrat diistilahkan dengan nama...", pilihan: ["Elips", "Hiperbola", "Parabola", "Sikloida", "Lingkaran"], benar: 2 },
+            { tanya: "Garis tegak vertikal sumbu simetri dari plot fungsi kuadrat <span class='math-var'>f</span>(<span class='math-var'>x</span>) = <span class='math-var'>x</span><sup>2</sup> - 6<span class='math-var'>x</span> + 8 berada pada koordinat matematika...", pilihan: ["<span class='math-var'>x</span> = 3", "<span class='math-var'>x</span> = -3", "<span class='math-var'>x</span> = 6", "<span class='math-var'>x</span> = 2", "<span class='math-var'>x</span> = -2"], benar: 0 },
+            { tanya: "Jika suatu kurva fungsi <span class='math-var'>f</span>(<span class='math-var'>ax</span><sup>2</sup> + <span class='math-var'>bx</span> + <span class='math-var'>c</span> digeser lurus ke atas vertikal sejauh 3 satuan, maka koefisien mana yang akan bertransformasi nilainya?", pilihan: ["Hanya nilai kelengkungan a saja", "Hanya nilai sumbu simetri b saja", "Hanya konstanta intersep sumbu-Y c saja", "Ketiga komponen nilai a, b, dan c sekaligus", "Nilai seluruh parameter tidak akan mengalami perubahan"], benar: 2 }
+        ];
+
+        let indexSoal = 0, skorBenar = 0, opsiDipilih = null;
+
+        function resetQuiz() {
+            indexSoal = 0; skorBenar = 0; opsiDipilih = null;
+            if (!namaPeserta || !kelasPeserta) {
+                document.getElementById('modal-identitas').classList.remove('hidden');
+            } else { muatSoal(); }
+        }
+
+        function muatSoal() {
+            const container = document.getElementById('quiz-container');
+            if (indexSoal >= listKuis.length) {
+                const nilaiAkhir = Math.round((skorBenar / listKuis.length) * 100);
+                let textDesc = nilaiAkhir >= 80 ? "Selamat! Anda telah memahami konsep fungsi kuadrat dengan sempurna. Pertahankan prestasi ini!" : 
+                               nilaiAkhir >= 60 ? "Kerja bagus. Coba eksperimen lagi di Lab Maya untuk hasil yang lebih maksimal." : 
+                               "Jangan berkecil hati. Pelajari kembali materi dan ulangi kuis ini.";
+                
+                container.innerHTML = `
+                    <div class="result-wrapper">
+                        <div class="result-icon">🏆</div>
+                        <h3 class="result-title text-shadow-heavy">HASIL EVALUASI KUIS</h3>
+                        <div class="result-card">
+                            <div class="result-card-header">
+                                <div><span class="result-label">ID SISWA</span><span class="result-val">${namaPeserta}</span></div>
+                                <div><span class="result-label">KELAS</span><span class="result-val">${kelasPeserta}</span></div>
+                            </div>
+                            <div class="result-stats">
+                                <div class="result-acc">Akurasi Kompetensi:<br>Benar <span class="text-emerald font-bold">${skorBenar}</span> dari <span class="font-bold">${listKuis.length}</span> soal.</div>
+                                <div class="result-score-label">
+                                    <span class="result-label">DIAGNOSTIC SCORE</span>
+                                    <span class="result-score-val" style="color: ${nilaiAkhir >= 80 ? 'var(--c-emerald-400)' : nilaiAkhir >= 60 ? 'var(--c-blue-300)' : 'var(--c-rose-400)'};">${nilaiAkhir}%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="result-desc text-shadow-medium">${textDesc}</p>
+                    </div>
+                    <div class="bottom-nav">
+                        <button onclick="gantiIdentitas()" class="btn-text text-shadow-heavy">➔ RESET IDENTITAS</button>
+                        <div class="bottom-nav-group">
+                            <button onclick="switchScreen('lab')" class="btn-action btn-secondary">LAB MAYA</button>
+                            <button onclick="resetQuiz()" class="btn-action btn-primary">ULANGI KUIS</button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const kuisAktif = listKuis[indexSoal]; opsiDipilih = null;
+            container.innerHTML = `
+                <div>
+                    <div class="quiz-header">
+                        <div class="quiz-title-group text-shadow-heavy">
+                            <span class="quiz-title">Kuis Fungsi Kuadrat</span>
+                            <span class="quiz-slash">/</span>
+                            <span class="quiz-user">${namaPeserta} [${kelasPeserta}]</span>
+                        </div>
+                        <span class="quiz-counter">Soal ${indexSoal + 1} / ${listKuis.length}</span>
+                    </div>
+                    <div class="quiz-question text-shadow-heavy">${kuisAktif.tanya}</div>
+                    <div class="quiz-options-grid" id="options-group">
+                        ${kuisAktif.pilihan.map((opsi, i) => `
+                            <button onclick="pilihJawaban(${i})" class="quiz-opt-btn ${i === 4 ? 'full-width' : ''}">
+                                <span class="opt-circle">${String.fromCharCode(65 + i)}</span>
+                                <span class="opt-text">${opsi}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="bottom-nav">
+                    <div id="quiz-msg" class="quiz-feedback text-shadow-heavy"></div>
+                    <button id="btn-next" onclick="soalSelanjutnya()" disabled class="btn-action btn-primary" style="opacity:0.5;">SOAL SELANJUTNYA ➔</button>
+                </div>
+            `;
+        }
+
+        function pilihJawaban(index) {
+            if (opsiDipilih !== null) return;
+            opsiDipilih = index;
+            const kuisAktif = listKuis[indexSoal];
+            const tombolOpsi = document.querySelectorAll('.quiz-opt-btn');
+            const msg = document.getElementById('quiz-msg');
+            const btnNext = document.getElementById('btn-next');
+
+            if (index === kuisAktif.benar) {
+                playSound('correct'); skorBenar++;
+                tombolOpsi[index].classList.add('correct');
+                msg.innerHTML = `<span class="msg-success">✔ JAWABAN BENAR!</span>`;
+            } else {
+                playSound('wrong');
+                tombolOpsi[index].classList.add('wrong');
+                tombolOpsi[kuisAktif.benar].classList.add('highlight');
+                msg.innerHTML = `<span class="msg-danger">❌ JAWABAN SALAH!</span>`;
+            }
+
+            tombolOpsi.forEach(btn => btn.disabled = true);
+            btnNext.disabled = false; btnNext.style.opacity = '1';
+        }
+
+        function soalSelanjutnya() { playSound('click'); indexSoal++; muatSoal(); }
+        function gantiIdentitas() {
+            playSound('click'); namaPeserta = ""; kelasPeserta = "";
+            document.getElementById('lkpd-display-nama').innerText = "-";
+            document.getElementById('lkpd-display-kelas').innerText = "-";
+            document.getElementById('modal-identitas').classList.remove('hidden');
+        }
+
+        window.onload = function() { switchScreen('beranda'); };
+    </script>
+</body>
+</html>
